@@ -1,0 +1,52 @@
+date,run,checkpoint,trial,position,seen_in_training,success,failure_note,level,setup,grasped,placed,regrasp,collision
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,0,taped spot,yes,1,16.6 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,1,taped spot,yes,1,18.5 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,2,taped spot,yes,1,21.0 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,3,taped spot,yes,1,16.1 s; first trial after RESUME=true,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,4,taped spot,yes,1,17.6 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,5,taped spot,yes,1,15.8 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,6,taped spot,yes,1,16.5 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,7,taped spot,yes,1,19.2 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,8,taped spot,yes,1,17.1 s; OFF-PROTOCOL: room lights dimmed (scene mean brightness 93 vs 103-114 in other trials),,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,9,taped spot,yes,,"INVALID: 4 frames (0.1 s), ended at once; not a trial",,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,10,taped spot,yes,1,20.8 s; block slightly rotated on the note,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,11,taped spot,yes,1,17.2 s,,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,12,edge of note,no,0,"OFF-PROTOCOL: block placed at the note's edge; grasp missed, policy came back and retried; user then moved the block to the note centre and it was picked and placed (29.8 s) -> human touch, counts as a failure",,,,,,
+2026-11-25,eval_act-base50-40k,act-base50-80k/040000,13,in bowl at start,no,,"INVALID: 66 frames (2.2 s), block already in the bowl at frame 0 (no reset)",,,,,,
+2026-11-25,eval_act-base50-40k-n25,act-base50-80k/040000 n_action_steps=25,0,taped spot,yes,1,26.7 s; idle near the rest pose for about 13 s (frames 0-400) before moving,,,,,,
+2026-11-25,eval_act-base50-40k-n25,act-base50-80k/040000 n_action_steps=25,1,taped spot,yes,0,"stuck at the rest pose for 29.4 s (only pan drifted 19 deg); see PROGRESS: demos idle 2.7 s at start, so the first 25 planned steps are near-still",,,,,,
+2026-11-25,eval_act-base50-40k-n25,act-base50-80k/040000 n_action_steps=25,2,taped spot,yes,0,"stuck at the rest pose for 21.9 s, same as trial 1",,,,,,
+2026-11-27,eval_act-base10-3500,act-base10/003500,0,taped spot (x487 y224 yaw 24),yes,1,29.3 s trial; block in the bowl at the end,,,,,,
+2026-11-27,eval_act-base10-3500,act-base10/003500,1,taped spot (x488 y225 yaw 28),yes,0,"gripper pushed the block off the note, never grasped, block ended at the top of the table; same start pose as trial 0 within 1 px and 4 deg yaw",,,,,,
+2026-11-27,eval_act-base10-3500,act-base10/003500,2,"block by the note's top edge, rotated (hand-placed)",no,1,"in the bowl by about 12.7 s (frame 380); user then took the block out of the bowl and put it back on the note during the trial (hand in frames 503-560), trial ended at 22.4 s; OFF-PROTOCOL start, first pick-and-place succeeded",,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,0,taped spot (x474 y217 yaw 22),yes,1,18.1 s,,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,1,taped spot (x483 y225 yaw 70),yes,1,21.2 s,,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,2,"far off the note: upper edge (x505 y207 yaw 103, hand-placed)",no,0,"OFF-PROTOCOL: block 26 px above the usual spot; gripper pushed it around, never in the bowl (29.8 s, 16 gripper crossings)",,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,3,taped spot (x487 y227 yaw 170),yes,1,in the bowl by about frame 447; trial ran to 29.8 s (not ended early),,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,4,taped spot (x484 y220 yaw 105),yes,0,"block lifted then dropped off the note to the upper right, not recovered in 29.8 s (16 gripper crossings)",,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,5,taped spot (x484 y225 yaw 29),yes,0,"block knocked/dropped to the right of the note, not recovered in 29.8 s",,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,6,taped spot (x487 y222 yaw 25),yes,1,in the bowl by about frame 447; trial ran to 29.8 s,,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,7,taped spot (x487 y222 yaw 72),yes,1,in the bowl by about frame 447; lights dimmed during the trial after the block was in the bowl,,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,8,taped spot (x485 y227 yaw 53),yes,1,OFF-PROTOCOL: medium dimming (scene brightness 87 vs 102-110); in the bowl by about frame 447,,,,,,
+2026-11-27,eval_act-base25-7000,act-base25/007000,9,"block started in the bowl, hand-placed on the note about 7 s in",no,0,"OFF-PROTOCOL: very low light (brightness 80) and a late start (block was in the bowl at frame 0); block on the note never picked, 21 gripper crossings",,,,,,
+2026-12-09,eval_act-base50-40k-rig1209,act-base50-80k/040000,0,taped spot,yes,1,"in the bowl by about 22.9 s; two missed grasps (closed at 5.9 s and 7.7 s, reopened), grasped at 14.6 s, released at 19.2 s; repaired rig (recalibrated follower, gripper offset 1866, wrist lens turned)",,,,,,
+2026-12-09,eval_act-base50-40k-rig1209,act-base50-80k/040000,1,taped spot,yes,,"INVALID: 5 frames (0.2 s), ended at once; not a trial",,,,,,
+2026-12-09,eval_act-base50-40k-rig1209,act-base50-80k/040000,2,taped spot,yes,1,"in the bowl by about 11.8 s; grasped at 4.9 s, released at 9.2 s; repaired rig",,,,,,
+2026-12-15,eval_l3_tele20,act-l3-tele20/009000,1,l3h_test_01,no,0,"",3,1,0,0,0,0
+2026-12-15,eval_l3_tele39,act-l3-tele39/024000,1,l3h_test_01,no,0,"",3,1,0,0,0,0
+2026-12-15,eval_l3_tele10-hand86,act-l3-tele10-hand86/016000,1,l3h_test_01,no,0,"",3,1,0,0,0,0
+2026-12-15,eval_l3_tele20-hand86,act-l3-tele20-hand86/024000,1,l3h_test_01,no,0,"n",3,1,0,0,0,0
+2026-12-15,eval_l3_tele10,act-l3-tele10/006000,1,l3h_test_01,no,0,"",3,1,0,0,0,0
+2026-12-15,eval_act-base50-40k-chunksmooth,act-base50-80k/040000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,0,taped spot,yes,1,"placed (user); full 29.4 s, post-task motion with gripper cycles after the release; measured jerk 7.0k",,,,,,
+2026-12-15,eval_act-base50-40k-chunksmooth,act-base50-80k/040000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,1,taped spot,yes,1,"placed (user); full 29.6 s, post-task motion after the release; jerk 6.5k",,,,,,
+2026-12-15,eval_act-base50-40k-chunksmooth,act-base50-80k/040000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,2,taped spot,yes,1,"placed (user); ended at rest 19.5 s; jerk 6.8k",,,,,,
+2026-12-15,eval_act-base50-40k-chunksmooth,act-base50-80k/040000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,3,taped spot,yes,1,"placed (user); ended at rest 19.0 s; jerk 6.1k",,,,,,
+2026-12-15,eval_act-base50-40k-chunksmooth,act-base50-80k/040000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,4,corner of the note,no,0,"OFF-PROTOCOL placement (block at the note's corner, as the 2026-11-25 note-edge failure); not placed; 5 gripper closes; jerk 9.6k",,,,,,
+2026-12-15,eval_act-base50-40k-stock1215,act-base50-80k/040000,0,taped spot,yes,1,"placed (user); stock 100-step chunks, full 29.4 s; jerk 12.2k",,,,,,
+2026-12-15,eval_act-base50-40k-stock1215,act-base50-80k/040000,1,taped spot,yes,1,"placed (user); stock; 21.8 s; jerk 10.3k",,,,,,
+2026-12-15,eval_act-base50-40k-stock1215,act-base50-80k/040000,2,taped spot,yes,,"INVALID: 4.6 s, stopped; not a trial",,,,,,
+2026-12-15,eval_act-base50-40k-chunksmooth,act-base50-80k/040000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,5,taped spot,yes,1,"placed (user, 'definitely smoother'); 18.0 s; jerk 8.4k",,,,,,
+2026-12-15,eval_act-base50-40k-chunksmooth,act-base50-80k/040000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,6,taped spot,yes,1,"placed (user); full 29.4 s; jerk 7.3k",,,,,,
+2026-12-15,eval_l3s_tele20,act-l3-tele20/009000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,1,l3h_test_01,no,0,"",3,1,0,0,0,0
+2026-12-15,eval_l3s_tele39,act-l3-tele39/024000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,1,l3h_test_01,no,0,"",3,1,0,0,0,0
+2026-12-15,eval_l3s_tele10-hand86,act-l3-tele10-hand86/016000 CHUNK_SMOOTH sigma=2 fade=20 n_action_steps=80,1,l3h_test_01,no,0,"",3,1,0,0,0,0

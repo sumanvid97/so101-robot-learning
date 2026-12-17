@@ -1,0 +1,78 @@
+# server_pi05.yaml with real-time chunking (RTC) added (2026-12-04). Serves both modes: a client with
+# --inference.mode=rtc_guided gets guided RTC (Black et al. 2025, inference-time Jacobian guidance; no
+# retraining, our checkpoint has rtc_training_max_delay=0); a plain client still gets chunks.
+# RTC settings = LeRobot 0.7 defaults (RTCConfig; also its pi0.5 rollout example): execution_horizon 10,
+# max_guidance_weight 10, linear prefix schedule. Start with SERVER_CONFIG=server_pi05_rtc.yaml serve_pi05.sh <ckpt>.
+# lerobot-policy-server deployment for our pi0.5 checkpoints (lerobot 0.7.0 remote inference).
+# Copy of server_act.yaml; the only changes are the deployment name and the notes below.
+# Source of truth: tinker/cluster/server_pi05.yaml on the Mac; sync to $T/scripts/ on the cluster.
+# Pass the checkpoint at start-up: --model.repo_or_path=$T/train/<run>/checkpoints/<step>/pretrained_model
+# The server listens on the pod's loopback only; the Mac reaches it through
+#   ssh -N -L 7447:127.0.0.1:7447 "$TINKER_REMOTE_HOST"
+# Images must already be cropped/resized like the *_c640 training copy (the Mac's
+# EVAL_CAMERAS_JSON / opencv_crop cameras do this), RGB uint8 HxWx3. pi0.5 itself
+# letterboxes each image to 224x224 (aspect kept, black bars) inside the policy.
+# FEATURE NAMES: the pi05 run was trained with --rename_map scene->base_0_rgb, wrist->left_wrist_0_rgb,
+# and lerobot-train saves the renamed keys in the checkpoint's input_features. The server requires its
+# feature names to equal the checkpoint's and forces an empty rename map in its processors, so the
+# names below are the checkpoint's and the CLIENT renames (rollout --rename_map=..., see
+# cluster/serve_pi05.sh for the exact eval command).
+#
+# pi0.5 notes (read from the lerobot 0.7.0 source, not yet run):
+# - The task text is NOT set here. The client sends it with every observation
+#   (RemoteInferenceEngine task / set_task), so the Mac eval must pass
+#   "Put the black block in the mini bowl" exactly as in the training data.
+#   The policy builds the prompt "Task: <text>, State: <256-bin ints>;\nAction: " itself.
+# - `language` is for the optional next-subtask text generation; pi0.5 here does not
+#   need it, so it stays disabled.
+# - The checkpoint predicts chunk_size=50 actions (1.7 s at 30 fps). Uncomment
+#   execution.n_action_steps to execute only the first N before asking for a new chunk
+#   (must be <= the checkpoint's chunk_size; chunk-only deployments only).
+# - The checkpoint must come from a run that used the same feature names as below.
+deployment: tinker-pi05
+model:
+  repo_or_path: ""   # set on the command line
+  revision: null
+  device: cuda
+execution:
+  supported_modes: [chunk, rtc_guided]
+  rtc:
+    enabled: true
+    mode: guided
+    execution_horizon: 10
+    max_guidance_weight: 10.0
+  action_fps: 30.0
+  action_deadline_s: 5.0
+  idle_timeout_s: 10.0
+  warmup_calls: 2
+  # n_action_steps: 25
+language:
+  enabled: false
+  deadline_s: 60.0
+zenoh:
+  mode: peer
+  listen_endpoints: [tcp/127.0.0.1:7447]
+semantics: so101-degrees-gripper-percent-v1
+robot_type: so101_follower
+features:
+  - name: observation.state
+    shape: [6]
+    dtype: float32
+    names: [shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos, wrist_flex.pos, wrist_roll.pos, gripper.pos]
+    semantics: so101-degrees-gripper-percent-v1
+  - name: observation.images.left_wrist_0_rgb
+    shape: [360, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-wrist-gripper-v1
+  - name: observation.images.base_0_rgb
+    shape: [480, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-scene-overhead-crop-v1
+action_feature:
+  name: action
+  shape: [6]
+  dtype: float32
+  names: [shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos, wrist_flex.pos, wrist_roll.pos, gripper.pos]
+  semantics: so101-degrees-gripper-percent-v1

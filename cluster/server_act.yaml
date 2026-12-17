@@ -1,0 +1,49 @@
+# lerobot-policy-server deployment for our ACT checkpoints (lerobot 0.7.0 remote inference).
+# Source of truth: tinker/cluster/server_act.yaml on the Mac; synced to $T/scripts/ on the cluster.
+# Adapted from lerobot v0.7.0 examples/remote_inference/server.yaml.
+# Pass the checkpoint at start-up: --model.repo_or_path=$T/train/<run>/checkpoints/<step>/pretrained_model
+# The server listens on the pod's loopback only; the Mac reaches it through
+#   ssh -N -L 7447:127.0.0.1:7447 "$TINKER_REMOTE_HOST"
+# Images must already be cropped/resized like the *_c640 training copy (the Mac's
+# EVAL_CAMERAS_JSON / opencv_crop cameras do this), RGB uint8 HxWx3.
+deployment: tinker-act
+model:
+  repo_or_path: ""   # set on the command line
+  revision: null
+  device: cuda
+execution:
+  supported_modes: [chunk]
+  action_fps: 30.0
+  action_deadline_s: 5.0
+  idle_timeout_s: 10.0
+  warmup_calls: 2
+language:
+  enabled: false
+  deadline_s: 60.0
+zenoh:
+  mode: peer
+  listen_endpoints: [tcp/127.0.0.1:7447]
+semantics: so101-degrees-gripper-percent-v1
+robot_type: so101_follower
+features:
+  - name: observation.state
+    shape: [6]
+    dtype: float32
+    names: [shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos, wrist_flex.pos, wrist_roll.pos, gripper.pos]
+    semantics: so101-degrees-gripper-percent-v1
+  - name: observation.images.wrist
+    shape: [360, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-wrist-gripper-v1
+  - name: observation.images.scene
+    shape: [480, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-scene-overhead-crop-v1
+action_feature:
+  name: action
+  shape: [6]
+  dtype: float32
+  names: [shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos, wrist_flex.pos, wrist_roll.pos, gripper.pos]
+  semantics: so101-degrees-gripper-percent-v1

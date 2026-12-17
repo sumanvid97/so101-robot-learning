@@ -1,0 +1,25 @@
+# Secrets and local machine settings
+token.txt
+remote.env
+.claude/
+
+# Licensed files: MANO forbids redistribution
+models/mano/
+mano_v1_2.zip
+*.zip
+
+# Large or reproducible: datasets, checkpoints, environments, upstream clone
+outputs/
+.venv/
+.venv-0.7/
+lerobot/
+
+# Local notes (lab notebook and Claude's working notes)
+/PROGRESS.md
+/CLAUDE.md
+cluster/pod_brief_act_pilot.md
+
+# Python and macOS clutter
+__pycache__/
+*.pyc
+.DS_Store
