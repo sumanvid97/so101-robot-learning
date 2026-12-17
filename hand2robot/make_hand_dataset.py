@@ -8,13 +8,13 @@ n_post):
 - observation.images.scene: the hand recording's scene frame for each robot frame, with the MANO hand mesh
   rendered over the hand (EasyMimic, ICRA 2026: hand mesh rendered with random colours on human frames only;
   robot frames are left as they are). One random colour per episode, Lambert-shaded, from
-  mano_vertices.py output. Then cropped and resized by tinker_cams.crop_resize with config.env's
-  SCENE_CROP_*, as make_cropped_dataset.py and the live camera do. Image for robot frame i of the stretched
+  mano_vertices.py output. Then cropped and resized by tinker.cams.crop_resize with config.env's
+  SCENE_CROP_*, as data/make_cropped_dataset.py and the live camera do. Image for robot frame i of the stretched
   span: tracked image round(u_i) (state(i) = pose seen in image i + IMAGE_LAG, so image i shows the scene
   IMAGE_LAG frames before the pose, as in teleop where the scene image trails the joints); the rest paths
   get the frames before / after the tracked span, spread evenly. Frames repeat where the span is stretched.
 - observation.images.wrist: black (EasyMimic zero-pads the missing view).
-Features, fps and robot type come from bb3_tele (as make_cropped_dataset.py would write them), so the
+Features, fps and robot type come from bb3_tele (as data/make_cropped_dataset.py would write them), so the
 copy can be merged with or trained next to bb3_tele_c640.
 
 Usage: .venv-0.7/bin/python hand2robot/make_hand_dataset.py --ret outputs/benchmark/retarget_main \
@@ -36,8 +36,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "hand2robot"))
+sys.path.insert(0, str(ROOT / "data"))
 from make_cropped_dataset import SequentialVideo, load_config_env, parse_episodes  # noqa: E402
-from tinker_cams import crop_resize  # noqa: E402
+from tinker.cams import crop_resize  # noqa: E402
 
 KEY = "observation.images.scene"
 TASK = "Put the black block in the mini bowl"

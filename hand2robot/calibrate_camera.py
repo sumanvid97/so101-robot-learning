@@ -2,7 +2,7 @@
 """Scene-camera pose in the robot base frame, with the lens fixed from checkerboard photos.
 
 Intrinsics: outputs/camera_check/scene_intrinsics.json (17 iPad checkerboard photos, 2026-12-13, rms 0.54 px).
-Pairs: the block's centre in the first scene frame (start_positions.py detector, full-frame pixels)
+Pairs: the block's centre in the first scene frame (data/start_positions.py detector, full-frame pixels)
 and the gripper's pose (forward kinematics) at the moment the gripper starts closing on that block.
 Sources: bb3_tele (teleop, episode 26 excluded) and hh_pairs episodes 0-14. Detector mistakes (it
 sometimes takes the coffee can's lid for the block) are removed by RANSAC.

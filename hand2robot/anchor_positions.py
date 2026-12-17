@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Block and bowl pixels for anchoring retargeted hand demos (retarget.py --anchor-block), found near the hand.
 
-Frame-0 detection (start_positions.py) fails on level 3 hand demos: the upside-down cup's round base passes the
+Frame-0 detection (data/start_positions.py) fails on level 3 hand demos: the upside-down cup's round base passes the
 bowl test, the can's dark top passes the block test, and some first frames still show the hand (2026-12-14:
 block missed in 20 of 100 hh3_main episodes, many wrong picks on the check sheet). Here the hand says where to
 look: the block is the dark blob nearest the pinch pixel at the grasp dwell, the bowl the Hough circle nearest
@@ -29,6 +29,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "data"))
 import start_positions as SP  # noqa: E402
 
 KEY = "observation.images.scene"

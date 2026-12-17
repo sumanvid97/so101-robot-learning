@@ -27,6 +27,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 import hand2robot.calibrate_camera as C  # noqa: E402
 import hand2robot.kinematics as K  # noqa: E402
+sys.path.insert(0, str(ROOT / "data"))
 import start_positions as SP  # noqa: E402
 
 HEIGHT_EPS = {6: "cup", 7: "can", 13: "can"}

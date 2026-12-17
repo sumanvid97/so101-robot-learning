@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Stage 3 replay test: write retargeted hand demos (retarget.py output) as a LeRobot dataset that
-replay_episode.sh can play on the follower, plus one setup photo per demo for placing the block and bowl.
+record/replay_episode.sh can play on the follower, plus one setup photo per demo for placing the block and bowl.
 
 Dataset outputs/datasets/<name>: action and observation.state only (same names as bb3_tele), 30 fps,
 no video (lerobot-replay reads only the action column). Built in ~/tmp/lerobot_staging, moved into
 outputs/datasets/ only when complete; refuses to overwrite. Setup photos: the first scene frame of each
-source demo, full frame, outputs/benchmark/replay_setup_ep<NNN>.png (reference for align_camera.py).
+source demo, full frame, outputs/benchmark/replay_setup_ep<NNN>.png (reference for rig/align_camera.py).
 
 Usage: .venv-0.7/bin/python hand2robot/make_replay_dataset.py 2,4,5 [--name hh3_pilot_replay]
 """
