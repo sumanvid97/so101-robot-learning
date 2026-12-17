@@ -58,7 +58,7 @@ if _execution is not None:
 COMMANDS = {"record": "lerobot.scripts.lerobot_record", "rollout": "lerobot.scripts.lerobot_rollout"}
 
 if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
-    raise SystemExit(f"usage: {sys.argv[0]} <{'|'.join(COMMANDS)}> [lerobot args...]")
+    raise SystemExit(f"usage (from the repo root): python -m tinker.run <{'|'.join(COMMANDS)}> [lerobot args...]")
 
 command = sys.argv.pop(1)
 try:

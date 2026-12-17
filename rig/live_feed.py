@@ -17,7 +17,7 @@ import numpy as np
 from pathlib import Path
 from lerobot.cameras.opencv import OpenCVCamera, OpenCVCameraConfig
 
-OUTPUT_DIR = Path("outputs/live_captures")
+OUTPUT_DIR = Path(__file__).resolve().parents[1] / "outputs" / "live_captures"  # repo root
 FPS = 30
 WIDTH = 640
 HEIGHT = 480

@@ -90,7 +90,7 @@ def install(spec: str) -> None:
     ACTPolicy.select_action = select_action
     if orig_drop is not None:
         ACTPolicy.drop_queued_actions = drop_queued_actions
-    print(f"[tinker_chunk] ACT chunk smoothing on: sigma {sigma} frames, crossfade {fade} steps "
+    print(f"[tinker.chunk] ACT chunk smoothing on: sigma {sigma} frames, crossfade {fade} steps "
           "(crossfade needs --policy.n_action_steps below the chunk size)", flush=True)
 
 
