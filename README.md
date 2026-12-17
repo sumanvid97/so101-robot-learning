@@ -10,19 +10,19 @@ block and bowl positions, obstacles on the table).
 ## Rig
 - Leader and follower SO-101 arms (Feetech STS3215 servos), driven through LeRobot.
 - Two cameras: a wrist camera on the follower's gripper and a fixed scene webcam, recorded at 1920x1080
-  and cropped and resized to 640x480 / 640x360 for training (`tinker_cams/`, the same crop live and offline).
+  and cropped and resized to 640x480 / 640x360 for training (`tinker/cams.py`, the same crop live and offline).
 - Inference for ACT on a MacBook (MPS); training and the larger policies on a remote H100 machine,
   reached through `lerobot-policy-server`.
 
 ## What's here
 | Area | Files |
 |---|---|
-| Data collection | `teleoperate.sh`, `record_dataset.sh`, `replay_episode.sh`, shared settings in `config.env` |
-| Training copies | `make_cropped_dataset.py` (crop, resize, idle trimming, concatenation; episode keep lists build the data-scaling subsets) |
-| Training and serving | `cluster/` (training script for any LeRobot policy, early stopping on validation loss, policy-server configs), `tinker_serving/` (FLUX 3 serving, latency and real-time-chunking checks) |
-| Evaluation | `eval_policy.sh`, `run_l3_eval.sh` (fixed test setups, one row per trial in `evals.csv`), `eval_offline.py` (action error by horizon on recorded episodes), `start_positions.py`, `l3h_setups.py`, `capture_setup.py` |
-| Smoother motion | `tinker_smooth.py` (one-euro filter and rate limit on commands), `tinker_chunk.py` (Gaussian smoothing within ACT chunks and a crossfade between them), `smoothness.py` (metrics) |
-| Rig checks | `align_camera.py`, `align_wrist.py`, `arm_positions.py`, `calibrate_wrist_roll.py`, `camera_fps.py`, `probe_camera.py`, `setup_help.py` |
+| Data collection | `record/teleoperate.sh`, `record/record_dataset.sh`, `record/replay_episode.sh`, shared settings in `config.env` |
+| Training copies | `data/make_cropped_dataset.py` (crop, resize, idle trimming, concatenation; episode keep lists build the data-scaling subsets) |
+| Training and serving | `cluster/` (training script for any LeRobot policy, early stopping on validation loss, policy-server configs), `cluster/serving/` (FLUX 3 serving, latency and real-time-chunking checks) |
+| Evaluation | `eval/eval_policy.sh`, `eval/run_l3_eval.sh` (fixed test setups, one row per trial in `evals.csv`), `eval/eval_offline.py` (action error by horizon on recorded episodes), `data/start_positions.py`, `eval/l3h_setups.py`, `eval/capture_setup.py` |
+| Smoother motion | `tinker/smooth.py` (one-euro filter and rate limit on commands), `tinker/chunk.py` (Gaussian smoothing within ACT chunks and a crossfade between them), `eval/smoothness.py` (metrics) |
+| Rig checks | `rig/align_camera.py`, `rig/align_wrist.py`, `rig/arm_positions.py`, `rig/calibrate_wrist_roll.py`, `rig/camera_fps.py`, `rig/probe_camera.py`, `rig/setup_help.py` |
 
 ## Setup
 ```bash
@@ -31,6 +31,15 @@ python3.13 -m venv .venv-0.7
 cp remote.env.example remote.env   # only needed for remote training and serving
 ```
 Ports, calibration ids, cameras and the crop live in `config.env`.
+
+Run everything from the repo root, for example:
+```bash
+./record/teleoperate.sh
+NUM_EPISODES=20 ./record/record_dataset.sh
+.venv-0.7/bin/python data/make_cropped_dataset.py <dataset>
+./eval/eval_policy.sh outputs/train/<run>/checkpoints/<step>/pretrained_model <run_name> 18
+```
+`cluster/` is copied as is to the training machine's `scripts/` folder (`rsync -rlt cluster/ <host>:<root>/scripts/`).
 
 Not in the repo: datasets and checkpoints (`outputs/`).
 
