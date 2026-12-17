@@ -81,9 +81,9 @@ $T/env/venv-0.7-flux3/bin/hf download black-forest-labs/flux-3-action-base --inc
 `lerobot-policy-server` -> `load_deployment` -> `PolicyRunner` calls `policy.chunk_inference_spec()`. `Flux3Policy` does not override it, so the base-class default runs and raises for any history-conditioned config. Reproduced on the pod with a `Flux3Config` using our feature shapes:
 - `n_obs_steps=1` (class default): `Chunk inference cannot sample temporal history (observation_delta_indices)`.
 - `n_obs_steps=8, history_snapshots=2, condition_on_past_actions=True` (so101 checkpoint): `Chunk inference requires n_obs_steps=1; observation history is unsupported.`
-So the stock server cannot serve flux3, and `eval_policy.sh INFERENCE=remote` will not work. Not tried: a custom server (or a subclass overriding `chunk_inference_spec`) around `Flux3Policy.select_action` plus its stateful processors (the preprocessor buffers history, the postprocessor integrates deltas and needs the preprocessor's anchor; both must be reset per episode and the session must be exclusive). That is a small piece of custom code, not a config change; ask before writing it.
+So the stock server cannot serve flux3, and `eval/eval_policy.sh INFERENCE=remote` will not work. Not tried: a custom server (or a subclass overriding `chunk_inference_spec`) around `Flux3Policy.select_action` plus its stateful processors (the preprocessor buffers history, the postprocessor integrates deltas and needs the preprocessor's anchor; both must be reset per episode and the session must be exclusive). That is a small piece of custom code, not a config change; ask before writing it.
 Local inference on the Mac is not an option: the VAE needs NATTEN (CUDA wheels only) and the model is 7B. RTC/async inference is unsupported by flux3 (doc). Latency per chunk (4 sampling steps, guidance 3/3 on an H100) is unmeasured; `server_flux3.yaml` keeps the 5 s deadline of the ACT file.
-`cluster/server_flux3.yaml` is a draft of the config for such a server; it cannot be started by `lerobot-policy-server` today.
+`cluster/serving/server_flux3.yaml` is a draft of the config for such a server; it cannot be started by `lerobot-policy-server` today.
 
 ## Unresolved risks
 1. Nothing about the so101 checkpoint is verified until the license is accepted and the pod is logged in (config, lora.json, quantiles, pinned base revision).

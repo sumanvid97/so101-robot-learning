@@ -4,9 +4,9 @@
 # Usage (pod): serve_pi05.sh <.../checkpoints/<step>/pretrained_model>      GPU: CUDA_VISIBLE_DEVICES (default 0)
 # Mac, in two terminals:
 #   ssh -N -L 7447:127.0.0.1:7447 "$TINKER_REMOTE_HOST"
-#   INFERENCE=remote DEPLOYMENT=tinker-pi05 ./eval_policy.sh pi05_bb_all_s<step> pi05-bb-all 18 \
+#   INFERENCE=remote DEPLOYMENT=tinker-pi05 ./eval/eval_policy.sh pi05_bb_all_s<step> pi05-bb-all 18 \
 #       --rename_map='{"observation.images.scene":"observation.images.base_0_rgb","observation.images.wrist":"observation.images.left_wrist_0_rgb"}'
-# (eval_policy.sh needs the DEPLOYMENT variable; see the diff in the 2026-11-29 serving report.)
+# (eval/eval_policy.sh needs the DEPLOYMENT variable; see the diff in the 2026-11-29 serving report.)
 # SERVER_CONFIG picks the deployment file in $T/scripts/ (default server_pi05.yaml, plain chunks).
 # SERVER_CONFIG=server_pi05_rtc.yaml serves real-time chunking too; the client then adds --inference.mode=rtc_guided.
 set -euo pipefail
