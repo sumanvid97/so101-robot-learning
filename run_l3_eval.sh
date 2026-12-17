@@ -12,7 +12,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-RUNS=(tele10:act-l3-tele10/006000 tele20:act-l3-tele20/009000 tele39:act-l3-tele39/024000)
+RUNS=(tele10:act-l3-tele10/006000 tele20:act-l3-tele20/009000 tele39:act-l3-tele39/024000
+      tele10-hand86:act-l3-tele10-hand86/016000 tele20-hand86:act-l3-tele20-hand86/024000)
 n=${#RUNS[@]}
 if [ -n "${STOCK:-}" ]; then
     prefix=l3; smooth=""; extra=(); tag=""
