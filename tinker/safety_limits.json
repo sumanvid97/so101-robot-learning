@@ -1,0 +1,37 @@
+{
+ "joints": [
+  "shoulder_pan",
+  "shoulder_lift",
+  "elbow_flex",
+  "wrist_flex",
+  "wrist_roll",
+  "gripper"
+ ],
+ "low": [
+  -96.6,
+  -114.7,
+  -107.1,
+  -35.3,
+  -175.1,
+  -2.0
+ ],
+ "high": [
+  22.1,
+  103.6,
+  109.1,
+  112.5,
+  30.3,
+  53.8
+ ],
+ "margin_deg": 10.0,
+ "source": [
+  "block_bowl_base50",
+  "bb_t1_block",
+  "bb_t2_both",
+  "bb_t3_obst",
+  "bb3_tele"
+ ],
+ "episodes": 153,
+ "made": "2026-12-17",
+ "note": "commands and measured states of the teleop demos, min/max per joint, plus the margin"
+}

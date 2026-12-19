@@ -25,6 +25,21 @@ if os.environ.get("FLUX3_HISTORY") == "1":
 
     flux3_history.install()
 
+# SAFETY (default on; SAFETY=off disables): joint limits, step cap, oscillation / tracking / space-bar stop at
+# SOFollower.send_action, one JSON line per trial in $SAFETY_LOG (tinker/safety.py, 2026-12-17). Installed before SMOOTH
+# so it sits closest to the motors.
+if os.environ.get("SAFETY", "on") != "off":
+    import tinker.safety as tinker_safety
+
+    tinker_safety.install(os.environ.get("SAFETY", "on"))
+
+# QUEUE_SMOOTH="sigma=2,fade=20": smoothing + crossfade at every chunk switch for LeRobot 0.7's queued engines
+# (local async ACT via --inference.type=rtc --inference.rtc.enabled=false, remote pi0.5 / FLUX 3). tinker/chunk.py.
+if os.environ.get("QUEUE_SMOOTH"):
+    import tinker.chunk as tinker_chunk_q
+
+    tinker_chunk_q.install_queue(os.environ["QUEUE_SMOOTH"])
+
 # SMOOTH="mincut=2,beta=0.03": one-euro filter + per-frame rate limit on every command sent to the follower
 # (tinker/smooth.py, 2026-12-09). Off by default.
 if os.environ.get("SMOOTH"):

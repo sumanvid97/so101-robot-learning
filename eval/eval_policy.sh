@@ -12,7 +12,7 @@
 # block back on its taped spot and park the arm in its rest pose. Log one row
 # per trial in evals.csv, in order, so row k matches episode k of the eval dataset.
 #
-# Keyboard: right arrow ends a trial early, left arrow redoes it, esc stops.
+# Keyboard: right arrow ends a trial early, left arrow redoes it, esc stops, space bar = safety stop (holds the arm).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."  # repo root
@@ -60,6 +60,15 @@ LEROBOT_MINOR=$("${LEROBOT_VENV}/bin/python" -c "import importlib.metadata as m;
 # policy_path is then only a label, the server's --model.repo_or_path decides the model. LeRobot rejects
 # --policy.path/--device here. DEPLOYMENT picks the server deployment: tinker-act (cluster/server_act.yaml),
 # tinker-pi05 (cluster/server_pi05.yaml, needs the --rename_map below), tinker-flux3 (cluster/serve_flux3.sh).
+# Safety layer (tinker/safety.py): on unless SAFETY=off; one JSON line per trial in outputs/safety/eval_<run>.jsonl.
+: "${SAFETY:=on}"
+: "${SAFETY_LOG:=$PWD/outputs/safety/${EVAL_NAME}.jsonl}"
+export SAFETY SAFETY_LOG
+# LOCAL_ENGINE=async (lerobot 0.7, local policies): LeRobot's background-thread engine in plain chunk mode
+# (--inference.type=rtc with RTC off), so the next chunk is computed while the old one plays (no stall at the switch).
+# QUEUE_THRESHOLD = steps left when it asks for the next chunk. Use with QUEUE_SMOOTH="sigma=2,fade=20".
+: "${LOCAL_ENGINE:=sync}"
+: "${QUEUE_THRESHOLD:=25}"
 : "${INFERENCE:=local}"
 : "${DEPLOYMENT:=tinker-act}"
 REPO_NAME="${EVAL_NAME}"
@@ -71,12 +80,16 @@ if [ "${INFERENCE}" = remote ]; then
     POLICY_ARGS=()
 elif [ "${LEROBOT_MINOR}" -ge 7 ]; then
     RUNNER=(rollout --strategy.type=episodic --device="${POLICY_DEVICE}")   # explicit: CUDA-trained checkpoints say cuda
+    [ "${LOCAL_ENGINE}" = async ] && RUNNER+=(--inference.type=rtc --inference.rtc.enabled=false
+                                              --inference.queue_threshold="${QUEUE_THRESHOLD}")
     POLICY_ARGS=(--policy.path="${POLICY_PATH}")
 else
     RUNNER=(record --policy.device="${POLICY_DEVICE}")
     POLICY_ARGS=(--policy.path="${POLICY_PATH}")
 fi
 echo "  lerobot:   ${LEROBOT_VENV} -> ${RUNNER[*]}"
+echo "  safety:    SAFETY=${SAFETY}, log ${SAFETY_LOG} (space bar = stop and hold)"
+echo "  smoothing: QUEUE_SMOOTH=${QUEUE_SMOOTH:-off} CHUNK_SMOOTH=${CHUNK_SMOOTH:-off} SMOOTH=${SMOOTH:-off}"
 exec "${LEROBOT_VENV}/bin/python" -m tinker.run "${RUNNER[@]}" \
     --robot.type=so101_follower \
     --robot.port="${FOLLOWER_PORT}" \
