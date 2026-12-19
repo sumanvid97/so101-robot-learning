@@ -1,0 +1,106 @@
+# server_flux3_hist42_rtc.yaml with max_guidance_weight 5 (2026-12-18). Why: LeRobot's RTC weight schedule asks for about 2-3
+# on later flow steps; the 0.5 cap clipped every step (fake robot: switch jump median 3.5 deg vs 0.5 for pi0.5 at horizon 50).
+# Pair with FLUX3_SET='guidance_scale=1.0 num_inference_steps=4' (the 0.5 cap was set for 2 steps, where weight 10 overshot;
+# the RTC paper, Black et al. 2025, uses about 5 steps and a cap of 5). Deviation from the 2026-12-14 setting.
+# server_flux3_hist42.yaml + guided real-time chunking (2026-12-14; serve_flux3.py RTC block). Client:
+#   FLUX3_HISTORY=1 INFERENCE=remote DEPLOYMENT=tinker-flux3 ./eval/eval_policy.sh ... --inference.mode=rtc_guided
+# execution_horizon 42 = use the whole unexecuted prefix (capped at its length, about 42 - delay).
+# max_guidance_weight: LeRobot's default 10 is for 10 Euler steps; with flux3's 2-step UniPC sampler it overshoots
+# (offline 2026-12-14, cluster/serving/rtc_check.py: median switch step 82 deg). 0.5 chosen there; pair it with
+# FLUX3_RAMP=8 on the server (linear crossfade from the old plan, serve_flux3.py), which does most of the smoothing.
+# FLUX3_RTC_GUIDE=0 keeps the RTC protocol (old plan + delay from the client) but skips the guidance: ramp only.
+# server_flux3.yaml + the true 30 Hz history sent by the client (2026-12-04). Needs the client patch
+# cluster/serving/flux3_history.py (FLUX3_HISTORY=1 ./eval/eval_policy.sh ...); the stock client can't admit here.
+# The four observation.hist.* features carry what the checkpoint's history conditioning reads
+# (n_obs_steps 8, history_snapshots 2 -> frames t-7 and t; states t-7..t; past commands t-8..t-1):
+#   observation.hist.<cam>_t7  the camera frame 7 ticks before the current one (JPEG like the current frame)
+#   observation.hist.state     measured states of the last 8 ticks, oldest first (the last row = observation.state)
+#   observation.hist.commands  commands sent at the 8 ticks before the current one, oldest first
+# serve_flux3.py replays them through the checkpoint's own history preprocessor (see Flux3Runner._batch).
+# Start: SERVER_CONFIG=server_flux3_hist42.yaml serve_flux3.sh <ckpt>
+# This copy executes all 42 predicted steps instead of the checkpoint's 32 (deviation; the last 10 are its farthest predictions).
+# lerobot-policy-server deployment for a FLUX 3 Action checkpoint (lerobot 0.7.0 remote inference).
+# 2026-11-29. Start with cluster/serve_flux3.sh, which runs cluster/serving/serve_flux3.py (NOT the stock
+# lerobot-policy-server: it raises "Chunk inference requires n_obs_steps=1" for this model). That script patches
+# Flux3Policy.chunk_inference_spec (42 predicted / 32 executed) and gives every request a stationary 8-frame history
+# built from the current observation (the client sends one observation per chunk request, not one per tick);
+# see its docstring. Everything else in this file is the stock ServerConfig.
+# Run it with the flux3 environment: $T/env/venv-0.7-flux3 (NATTEN is CUDA only).
+# Pass the checkpoint at start-up: --model.repo_or_path=$T/train/<run>/checkpoints/<step>/pretrained_model
+# (a LoRA checkpoint dir needs its base, black-forest-labs/flux-3-action-so101, in $HF_HOME; first start hashes it).
+# The server listens on the pod's loopback only; the Mac reaches it through
+#   ssh -N -L 7447:127.0.0.1:7447 "$TINKER_REMOTE_HOST"
+# Images must already be cropped/resized like the *_c640 training copy, RGB uint8 HxWx3; the policy resizes
+# them to its 256x256 grid cells itself (camera_layout=grid is saved in the checkpoint config).
+# Feature names are the dataset's (observation.images.scene / wrist): flux3 was trained without --rename_map.
+# LATENCY LIMIT (measured 2026-11-29 on a GPU shared with training): 8 DiT forwards, ~1.0-1.4 s per chunk there.
+# The stock client needs turnaround (server + ~0.3 s tunnel) below the executed horizon (32 steps = 1.07 s) or it
+# cancels the pending request on starvation and faults after action_starvation_grace_s (1 s). Use the client option
+# --inference.chunk_merge=append (the default "auto" = aligned drops chunks whose inference outlasts the chunk).
+# Remedies: run on a free GPU, execute more steps (n_action_steps up to 42 = 1.4 s), or raise
+# --inference.action_starvation_grace_s on the client (stop-and-go).
+deployment: tinker-flux3
+model:
+  repo_or_path: ""   # set on the command line
+  revision: null
+  device: cuda
+execution:
+  supported_modes: [chunk, rtc_guided]
+  rtc:
+    enabled: true
+    mode: guided
+    execution_horizon: 42
+    max_guidance_weight: 5.0
+  action_fps: 30.0          # the so101 checkpoint was trained at 30 Hz
+  action_deadline_s: 5.0    # unmeasured: 7B DiT, 4 sampling steps, guidance 3/3 or 4/1; raise if warmup times out
+  idle_timeout_s: 10.0
+  warmup_calls: 2
+  # n_action_steps: not allowed with RTC modes (LeRobot 0.7); the RTC client keeps the whole 42-step prediction
+language:
+  enabled: false            # flux3 does not generate text; the task string only becomes the caption of the DiT
+  deadline_s: 60.0
+zenoh:
+  mode: peer
+  listen_endpoints: [tcp/127.0.0.1:7447]
+semantics: so101-degrees-gripper-percent-v1
+robot_type: so101_follower
+features:
+  - name: observation.state
+    shape: [6]
+    dtype: float32
+    names: [shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos, wrist_flex.pos, wrist_roll.pos, gripper.pos]
+    semantics: so101-degrees-gripper-percent-v1
+  - name: observation.images.wrist
+    shape: [360, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-wrist-gripper-v1
+  - name: observation.images.scene
+    shape: [480, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-scene-overhead-crop-v1
+  - name: observation.hist.wrist_t7
+    shape: [360, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-wrist-gripper-v1
+  - name: observation.hist.scene_t7
+    shape: [480, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-scene-overhead-crop-v1
+  - name: observation.hist.state
+    shape: [8, 6]
+    dtype: float32
+    semantics: so101-degrees-gripper-percent-v1
+  - name: observation.hist.commands
+    shape: [8, 6]
+    dtype: float32
+    semantics: so101-degrees-gripper-percent-v1
+action_feature:
+  name: action
+  shape: [6]
+  dtype: float32
+  names: [shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos, wrist_flex.pos, wrist_roll.pos, gripper.pos]
+  semantics: so101-degrees-gripper-percent-v1

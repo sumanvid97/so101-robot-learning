@@ -74,7 +74,14 @@ def main() -> None:
     ap.add_argument("--chunk_merge", default="auto", choices=["auto", "append", "aligned"], help="auto = aligned for chunk mode (the rollout default)")
     ap.add_argument("--mode", default="chunk", choices=["chunk", "rtc_guided"], help="rtc_guided needs a server with it in execution.supported_modes (2026-12-04)")
     ap.add_argument("--history", action="store_true", help="send FLUX 3 the true history (flux3_history.py; server: server_flux3_hist.yaml)")
+    ap.add_argument("--refill", type=float, default=None, help="client refill_seconds: request the next chunk when this much playback is left (default 0.5)")
+    ap.add_argument("--queue-smooth", default="", help='e.g. "sigma=2,fade=20": tinker/chunk.py queue smoothing (2026-12-17)')
     args = ap.parse_args()
+    if args.queue_smooth:
+        import sys
+        sys.path[:0] = [str(HERE), str(HERE / "eval")]
+        import tinker.chunk
+        tinker.chunk.install_queue(args.queue_smooth)
     if args.history:
         import flux3_history
         flux3_history.install()
@@ -87,11 +94,14 @@ def main() -> None:
     print(f"decoding episode {args.episode} of {args.dataset} ...", flush=True)
     rename = json.loads(args.rename)
     frames = episode_frames(HERE / "outputs" / "datasets" / args.dataset, args.episode)
+    import itertools
+    frames = itertools.chain([next(frames)], frames)  # decode the videos now, not inside the timed loop
 
     config = RemoteInferenceConfig(endpoint=args.endpoint, deployment=args.deployment,
                                    semantics="so101-degrees-gripper-percent-v1", encoding=args.encoding,
                                    chunk_merge=args.chunk_merge, mode=args.mode,
-                                   **({} if args.grace is None else {"action_starvation_grace_s": args.grace}))
+                                   **({} if args.grace is None else {"action_starvation_grace_s": args.grace}),
+                                   **({} if args.refill is None else {"refill_seconds": args.refill}))
     t_connect = time.monotonic()
     client = RemoteClient.connect(config)
     caps = client.capabilities
@@ -140,6 +150,14 @@ def main() -> None:
     print("actions finite:", bool(np.isfinite(A).all()), "n", len(A), "\n min", np.round(A.min(0), 1) if len(A) else None, "\n max", np.round(A.max(0), 1) if len(A) else None)
     if args.save:
         np.save(args.save, A)
+    if len(A) > 90:  # smoothness of what was sent (arm joints); the fake ignores the commands, so this is the stream only
+        import sys
+        sys.path[:0] = [str(HERE / "eval")]
+        import smoothness
+        m = smoothness.command_metrics(A[:, :5])
+        st = np.abs(np.diff(A[:, :5], axis=0)).max(1)
+        print(f"sent stream: power>3Hz {100 * m['cmd_hf']:.0f}%  flips/s {m['flips']:.1f}  step p99 {np.percentile(st, 99):.1f}  "
+              f"max {st.max():.1f} deg  steps>5deg {(st > 5).sum()}  (demos 2%, <1, 4-6, steps>5deg few)")
     ta = [r["turnaround_s"] * 1000 for r in results]
     print(json.dumps({
         "encoding": args.encoding, "chunk_merge": args.chunk_merge,

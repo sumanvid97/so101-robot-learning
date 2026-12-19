@@ -17,6 +17,8 @@ lerobot/
 # Local notes (lab notebook and Claude's working notes)
 /PROGRESS.md
 /CLAUDE.md
+/ROADMAP.md
+/tracking/
 cluster/pod_brief_act_pilot.md
 
 # Python and macOS clutter

@@ -94,6 +94,87 @@ def install(spec: str) -> None:
           "(crossfade needs --policy.n_action_steps below the chunk size)", flush=True)
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Queue-level version (2026-12-17, roadmap A2-A4): the same smoothing and crossfade for every LeRobot 0.7 engine that
+# plays chunks from lerobot.policies.rtc.action_queue.ActionQueue: the local async engine (--inference.type=rtc,
+# used for ACT with --inference.rtc.enabled=false) and the remote client (pi0.5, FLUX 3; chunk or RTC modes).
+# At each new chunk, on the robot-space actions (degrees): Gaussian along the incoming chunk, then a linear crossfade
+# from the old plan's unplayed steps over the first `fade` steps (fewer if the old plan has fewer left). Plain chunk
+# appends (local async CHUNK mode) become an aligned replacement: the steps that elapsed during inference are dropped,
+# as LeRobot already does for RTC, instead of queuing the new chunk behind the old one (which lags every action by the
+# refill threshold). Model-space queues (RTC's prev_chunk_left_over) are left unsmoothed.
+# Live: QUEUE_SMOOTH="sigma=2,fade=20" (tinker/run.py). Switch stats are printed at exit.
+SWITCHES = []  # raw switch jump per new chunk: max over arm joints |smoothed new[0] - old[0]| (deg)
+
+
+def _blend_into(new: torch.Tensor, old: torch.Tensor | None, sigma: float, fade: int) -> torch.Tensor:
+    """new (T, D), old (L, D) unplayed robot-space actions -> smoothed, crossfaded new (T, D)."""
+    out = smooth_chunk(new.unsqueeze(0).float(), sigma)[0].to(new.dtype)
+    if old is not None and len(old):
+        SWITCHES.append(float((out[0, :5] - old[0, :5]).abs().max()))
+        out = crossfade(out.unsqueeze(0), old.unsqueeze(0).to(out.dtype), fade)[0]
+    return out
+
+
+def install_queue(spec: str) -> None:
+    import atexit
+
+    from lerobot.policies.rtc.action_queue import ActionQueue
+
+    p = parse(spec)
+    sigma, fade = p["sigma"], p["fade"]
+    orig_replace, orig_future = ActionQueue._replace_actions_queue, ActionQueue.replace_future
+
+    def _replace_actions_queue(self, original_actions, processed_actions, real_delay, task):  # caller holds the lock
+        old = None if self.queue is None else self.queue[self.last_index :].clone()
+        full = _blend_into(processed_actions, None, sigma, 0)  # smooth the whole chunk, then trim the elapsed steps
+        d = max(0, min(real_delay, len(full)))
+        future = full[d:]
+        if old is not None and len(old):
+            SWITCHES.append(float((future[0, :5] - old[0, :5]).abs().max()))
+            future = crossfade(future.unsqueeze(0), old.unsqueeze(0).to(future.dtype), fade)[0]
+        processed = torch.cat([full[:d], future])
+        return orig_replace(self, original_actions, processed, real_delay, task)
+
+    def replace_future(self, actions, provenance, *, snapshot):
+        with self.lock:
+            old = None if self.queue is None else self.queue[self.last_index :].clone()
+        return orig_future(self, _blend_into(actions, old, sigma, fade), provenance, snapshot=snapshot)
+
+    orig_merge = ActionQueue.merge
+
+    def merge(self, original_actions, processed_actions, real_delay, action_index_before_inference=None, *,
+              task=None, provenance=None, snapshot=None):
+        if self.cfg.enabled:
+            return orig_merge(self, original_actions, processed_actions, real_delay, action_index_before_inference,
+                              task=task, provenance=provenance, snapshot=snapshot)
+        with self.lock:  # plain chunks: aligned replacement instead of append (same delay rule as upstream)
+            if snapshot is not None and snapshot.generation != self._generation:
+                return False
+            if snapshot is not None:
+                delay = min(max(0, real_delay), max(0, self._cursor - snapshot.cursor))
+            else:
+                delay = self._check_and_resolve_delays(real_delay, action_index_before_inference)
+            delay = min(delay, len(processed_actions) - 1)
+            queue = self._replace_actions_queue(original_actions, processed_actions, delay, task)
+            self._provenance_queue = [provenance] * len(queue)
+            return True
+
+    ActionQueue._replace_actions_queue = _replace_actions_queue
+    ActionQueue.replace_future = replace_future
+    ActionQueue.merge = merge
+
+    def report():
+        if SWITCHES:
+            x = np.array(SWITCHES)
+            print(f"[tinker.chunk] {len(x)} chunk switches; raw jump before the crossfade median {np.median(x):.1f}, "
+                  f"p90 {np.percentile(x, 90):.1f}, max {x.max():.1f} deg", flush=True)
+
+    atexit.register(report)
+    print(f"[tinker.chunk] queue smoothing on: sigma {sigma} frames, crossfade {fade} steps, every engine "
+          "(plain chunk appends become aligned replacements)", flush=True)
+
+
 if __name__ == "__main__":  # self-check without a policy
     x = torch.cumsum(torch.randn(1, 100, 6), 1)
     y = smooth_chunk(x, 2.0)
